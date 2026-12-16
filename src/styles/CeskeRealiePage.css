@@ -400,6 +400,7 @@
   aspect-ratio: 9 / 16;
   object-fit: cover;
   background: #000000;
+  cursor: pointer; /* a tap brings the player's buttons */
 }
 
 .ceske-author-photo-fallback {

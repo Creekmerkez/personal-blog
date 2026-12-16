@@ -33,10 +33,26 @@ const SAMPLE_PAGES = [2, 3, 4, 5, 6, 7].map((n) => ({
   caption: `Sample page ${n}`,
 }));
 
-// The book's Instagram reel, served from this site (no Instagram scripts).
-// It plays muted, looping, while on screen, like a reel; its controls give
+// The book's Instagram reels, served from this site (no Instagram scripts).
+// Each plays muted, looping, while on screen, like a reel; its controls give
 // sound and full screen. Left still for visitors who ask for reduced motion.
-const BookReel = () => {
+// The poster is a frame from the reel itself, so it never shows a black box.
+const REELS = [
+  {
+    src: '/videos/ceske-realie-reel.mp4',
+    poster: '/images/ceske-realie-reel.jpg',
+    label: 'České Reálie: the book in 80 seconds',
+    caption: 'The book in 80 seconds',
+  },
+  {
+    src: '/videos/ceske-realie-promo.mp4',
+    poster: '/images/ceske-realie-promo.jpg',
+    label: 'Reálie ČR: Vybarvi si svou Prahu, a one-minute animated promo',
+    caption: 'Vybarvi si svou Prahu',
+  },
+];
+
+const BookReel = ({ src, poster, label, caption }) => {
   const ref = useRef(null);
   useEffect(() => {
     const video = ref.current;
@@ -54,16 +70,16 @@ const BookReel = () => {
       <video
         ref={ref}
         className="ceske-reel-video"
-        src="/videos/ceske-realie-reel.mp4"
-        poster="/images/ceske-realie-reel.jpg"
+        src={src}
+        poster={poster}
         muted
         loop
         playsInline
         controls
         preload="none"
-        aria-label="České Reálie: the book in 80 seconds"
+        aria-label={label}
       />
-      <figcaption>The book in 80 seconds</figcaption>
+      <figcaption>{caption}</figcaption>
     </figure>
   );
 };
@@ -356,7 +372,9 @@ const CeskeRealiePage = () => {
           )}
         </div>
 
-        <BookReel />
+        <div className="ceske-reels">
+          {REELS.map((reel) => <BookReel key={reel.src} {...reel} />)}
+        </div>
 
         <section className="ceske-content-preview" aria-label="Book cover, back page, and context page preview">
           <figure className="ceske-preview-frame">

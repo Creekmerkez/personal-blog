@@ -381,9 +381,17 @@
   color: #9aa8c9;
 }
 
+/* The reels: side by side where there is room, one under another on a phone. */
+.ceske-reels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4rem;
+  margin-top: 1.4rem;
+}
+
 .ceske-reel {
   width: min(340px, 100%);
-  margin: 1.4rem auto 0;
 }
 
 .ceske-reel-video {

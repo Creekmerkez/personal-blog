@@ -109,4 +109,15 @@ describe('BackgroundMusic', () => {
     act(() => { window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: JSON.stringify({ event: 'onStateChange', info: 1 }) })); });
     expect(pause).not.toHaveBeenCalled();
   });
+
+  it('keeps quiet, controls hidden, on a page with its own sound (negative)', async () => {
+    const { rerender } = render(<BackgroundMusic quiet />);
+    await tapPage();
+    expect(play).not.toHaveBeenCalled();
+    expect(document.querySelector('.music-controls')).not.toBeVisible();
+    // Back on another page, the next tap starts it as usual
+    rerender(<BackgroundMusic />);
+    await tapPage();
+    expect(play).toHaveBeenCalled();
+  });
 });

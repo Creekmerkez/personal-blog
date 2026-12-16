@@ -34,53 +34,131 @@ const SAMPLE_PAGES = [2, 3, 4, 5, 6, 7].map((n) => ({
 }));
 
 // The book's Instagram reels, served from this site (no Instagram scripts).
-// Each plays muted, looping, while on screen, like a reel; its controls give
-// sound and full screen. Left still for visitors who ask for reduced motion.
-// The poster is a frame from the reel itself, so it never shows a black box.
+// The reel that fills most of the screen plays, with its sound; the others
+// wait. Scroll on to the next one and the sound goes with it. The site's own
+// background music stays quiet on this page (SiteNav). Left still for
+// visitors who ask for reduced motion. Each poster is a frame from the reel
+// itself, so it never shows a black box.
 const REELS = [
-  {
-    src: '/videos/ceske-realie-reel.mp4',
-    poster: '/images/ceske-realie-reel.jpg',
-    label: 'České Reálie: the book in 80 seconds',
-    caption: 'The book in 80 seconds',
-  },
   {
     src: '/videos/ceske-realie-promo.mp4',
     poster: '/images/ceske-realie-promo.jpg',
     label: 'Reálie ČR: Vybarvi si svou Prahu, a one-minute animated promo',
     caption: 'Vybarvi si svou Prahu',
   },
+  {
+    src: '/videos/ceske-realie-reel.mp4',
+    poster: '/images/ceske-realie-reel.jpg',
+    label: 'České Reálie: the book in 80 seconds',
+    caption: 'The book in 80 seconds',
+  },
 ];
 
-const BookReel = ({ src, poster, label, caption }) => {
-  const ref = useRef(null);
+const BookReels = () => {
+  const refs = useRef([]);
+
   useEffect(() => {
-    const video = ref.current;
-    if (!video || typeof IntersectionObserver === 'undefined') return undefined;
+    const videos = refs.current.filter(Boolean);
+    if (!videos.length || typeof IntersectionObserver === 'undefined') return undefined;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
-    }, { threshold: 0.5 });
-    observer.observe(video);
-    return () => observer.disconnect();
+
+    const seen = new Map(); // video → how much of it is on screen
+    const mutedByVisitor = new Map(); // the visitor's own choice on a reel's mute button
+    // The mute state we set last (at first: muted, as the page renders them); a change to anything else is the visitor's.
+    const ours = new Map(videos.map((video) => [video, video.muted]));
+    let active = null;
+
+    const setMuted = (video, muted) => {
+      ours.set(video, muted);
+      video.muted = muted;
+    };
+
+    const start = (video) => {
+      setMuted(video, mutedByVisitor.get(video) ?? false);
+      video.play().catch((error) => {
+        if (error?.name !== 'NotAllowedError') return;
+        // The browser wants a tap before sound: play silently until then.
+        setMuted(video, true);
+        video.play().catch(() => {});
+      });
+    };
+
+    const choose = () => {
+      let best = null;
+      let bestShare = 0.5;
+      videos.forEach((video) => {
+        const share = seen.get(video) ?? 0;
+        if (share >= bestShare) {
+          best = video;
+          bestShare = share;
+        }
+      });
+      if (best === active) return;
+      active = best;
+      videos.forEach((video) => (video === active ? start(video) : video.pause()));
+    };
+
+    // The first tap anywhere lets each reel play with sound later on (an iPhone
+    // asks that of every video separately), and turns on the sound of the one playing.
+    const unlock = () => {
+      videos.forEach((video) => {
+        if (video === active) {
+          if (!mutedByVisitor.get(video)) setMuted(video, false);
+          video.play().catch(() => {});
+        } else {
+          setMuted(video, false);
+          video.play().catch(() => {});
+          video.pause();
+        }
+      });
+      gestures.forEach((type) => document.removeEventListener(type, unlock, true));
+    };
+    const gestures = ['touchend', 'click', 'keydown'];
+    gestures.forEach((type) => document.addEventListener(type, unlock, true));
+
+    // volumechange arrives later than our own change, so compare with what we set.
+    const onVolume = (event) => {
+      const video = event.target;
+      if (video.muted !== ours.get(video)) mutedByVisitor.set(video, video.muted);
+    };
+    videos.forEach((video) => video.addEventListener('volumechange', onVolume));
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => seen.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0));
+      choose();
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+    videos.forEach((video) => observer.observe(video));
+
+    return () => {
+      observer.disconnect();
+      gestures.forEach((type) => document.removeEventListener(type, unlock, true));
+      videos.forEach((video) => {
+        video.removeEventListener('volumechange', onVolume);
+        video.pause();
+      });
+    };
   }, []);
+
   return (
-    <figure className="ceske-preview-frame ceske-reel">
-      <video
-        ref={ref}
-        className="ceske-reel-video"
-        src={src}
-        poster={poster}
-        muted
-        loop
-        playsInline
-        controls
-        preload="none"
-        aria-label={label}
-      />
-      <figcaption>{caption}</figcaption>
-    </figure>
+    <div className="ceske-reels">
+      {REELS.map((reel, i) => (
+        <figure key={reel.src} className="ceske-preview-frame ceske-reel">
+          <video
+            ref={(el) => (refs.current[i] = el)}
+            className="ceske-reel-video"
+            src={reel.src}
+            poster={reel.poster}
+            muted
+            loop
+            playsInline
+            controls
+            preload="none"
+            aria-label={reel.label}
+          />
+          <figcaption>{reel.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
   );
 };
 
@@ -372,9 +450,7 @@ const CeskeRealiePage = () => {
           )}
         </div>
 
-        <div className="ceske-reels">
-          {REELS.map((reel) => <BookReel key={reel.src} {...reel} />)}
-        </div>
+        <BookReels />
 
         <section className="ceske-content-preview" aria-label="Book cover, back page, and context page preview">
           <figure className="ceske-preview-frame">

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { applyTheme, getCurrentTheme } from '../theme';
 import BackgroundMusic from './BackgroundMusic';
+import { listenForFirstTap } from './reelPlayers';
 import '../styles/SiteNav.css';
 
 // Pages whose videos have their own sound: the background music keeps quiet there.
@@ -18,6 +19,9 @@ const SiteNav = () => {
     applyTheme(next);
     setTheme(next);
   };
+
+  // The first tap anywhere on the site lets the book page's reels play with sound later (reelPlayers.js).
+  useEffect(() => listenForFirstTap(), []);
 
   // The nav's height isn't fixed — the subnav link text wraps to 2-3 lines on
   // narrow viewports or when the OS font scale is increased, so pages that

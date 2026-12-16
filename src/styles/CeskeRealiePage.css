@@ -392,6 +392,51 @@
 
 .ceske-reel {
   width: min(340px, 100%);
+  position: relative;
+}
+
+/* Over a reel that plays silently until the first tap (an iPhone's rule for sound). */
+.ceske-reel-sound {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  width: auto;
+  max-width: calc(100% - 24px);
+  padding: 0 14px;
+  margin: 0;
+  white-space: nowrap;
+  letter-spacing: normal;
+  text-transform: none;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  animation: ceske-reel-sound-in 0.25s ease-out;
+}
+
+.ceske-reel-sound svg {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes ceske-reel-sound-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceske-reel-sound { animation: none; }
 }
 
 .ceske-reel-video {

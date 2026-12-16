@@ -65,6 +65,7 @@ const BookReels = () => {
   const refs = useRef([]);
   const [auto] = useState(playsByItself);
   const [withButtons, setWithButtons] = useState(() => new Set()); // reels tapped for their buttons
+  const [silent, setSilent] = useState(null); // the reel playing without sound until a tap
   const showButtons = (i) => setWithButtons((shown) => (shown.has(i) ? shown : new Set(shown).add(i)));
 
   useEffect(() => {
@@ -75,6 +76,7 @@ const BookReels = () => {
     const mutedByVisitor = new Map(); // the visitor's own choice on a reel's mute button
     // The mute state we set last (at first: muted, as the page renders them); a change to anything else is the visitor's.
     const ours = new Map(videos.map((video) => [video, video.muted]));
+    const allowed = new Set(); // reels a tap has already let play with sound
     let active = null;
 
     const setMuted = (video, muted) => {
@@ -84,12 +86,18 @@ const BookReels = () => {
 
     const start = (video) => {
       setMuted(video, mutedByVisitor.get(video) ?? false);
-      video.play().catch((error) => {
-        if (error?.name !== 'NotAllowedError') return;
-        // The browser wants a tap before sound: play silently until then.
-        setMuted(video, true);
-        video.play().catch(() => {});
-      });
+      video.play().then(
+        () => {
+          if (video === active && !video.muted) setSilent(null);
+        },
+        (error) => {
+          if (error?.name !== 'NotAllowedError' || video !== active) return;
+          // An iPhone lets a video play with sound only after a tap: play silently and ask for one.
+          setMuted(video, true);
+          video.play().catch(() => {});
+          setSilent(videos.indexOf(video));
+        },
+      );
     };
 
     const choose = () => {
@@ -105,31 +113,36 @@ const BookReels = () => {
       if (best === active) return;
       active = best;
       setWithButtons(new Set());
+      setSilent(null);
       videos.forEach((video) => (video === active ? start(video) : video.pause()));
     };
 
-    // The first tap anywhere lets each reel play with sound later on (an iPhone
-    // asks that of every video separately), and turns on the sound of the one playing.
-    const unlock = () => {
+    // A real tap or key (not the end of a scroll, which the browser doesn't count):
+    // the playing reel gets its sound now, inside the tap as an iPhone requires,
+    // and the others are allowed theirs for when they come on screen.
+    const onTap = () => {
+      if (active && active.muted && !mutedByVisitor.get(active)) {
+        setMuted(active, false);
+        active.play().then(() => setSilent(null), () => {});
+      }
+      if (active) allowed.add(active);
       videos.forEach((video) => {
-        if (video === active) {
-          if (!mutedByVisitor.get(video)) setMuted(video, false);
-          video.play().catch(() => {});
-        } else {
-          setMuted(video, false);
-          video.play().catch(() => {});
-          video.pause();
-        }
+        if (video === active || allowed.has(video)) return;
+        allowed.add(video);
+        setMuted(video, false);
+        video.play().catch(() => {});
+        video.pause();
       });
-      gestures.forEach((type) => document.removeEventListener(type, unlock, true));
     };
-    const gestures = ['touchend', 'click', 'keydown'];
-    gestures.forEach((type) => document.addEventListener(type, unlock, true));
+    const gestures = ['click', 'keydown'];
+    gestures.forEach((type) => document.addEventListener(type, onTap, true));
 
     // volumechange arrives later than our own change, so compare with what we set.
     const onVolume = (event) => {
       const video = event.target;
-      if (video.muted !== ours.get(video)) mutedByVisitor.set(video, video.muted);
+      if (video.muted === ours.get(video)) return;
+      mutedByVisitor.set(video, video.muted);
+      if (video === active && !video.muted) setSilent(null);
     };
     videos.forEach((video) => video.addEventListener('volumechange', onVolume));
 
@@ -141,7 +154,7 @@ const BookReels = () => {
 
     return () => {
       observer.disconnect();
-      gestures.forEach((type) => document.removeEventListener(type, unlock, true));
+      gestures.forEach((type) => document.removeEventListener(type, onTap, true));
       videos.forEach((video) => {
         video.removeEventListener('volumechange', onVolume);
         video.pause();
@@ -168,6 +181,17 @@ const BookReels = () => {
             onClick={() => showButtons(i)}
             onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && showButtons(i)}
           />
+          {silent === i && (
+            // The tap itself turns the sound on (the page listens for any tap above).
+            <button type="button" className="ceske-reel-sound">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+              </svg>
+              Tap for sound
+            </button>
+          )}
           <figcaption>{reel.caption}</figcaption>
         </figure>
       ))}

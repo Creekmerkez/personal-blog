@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { applyTheme, getCurrentTheme } from '../theme';
 import BackgroundMusic from './BackgroundMusic';
 import '../styles/SiteNav.css';
 
+// Pages whose videos have their own sound: the background music keeps quiet there.
+const QUIET_PAGES = ['/ceske-realie'];
+
 const SiteNav = () => {
   const navRef = useRef(null);
+  const { pathname } = useLocation();
+  const quiet = QUIET_PAGES.some((page) => pathname.startsWith(page));
   const [theme, setTheme] = useState(getCurrentTheme);
 
   const toggleTheme = () => {
@@ -59,7 +65,7 @@ const SiteNav = () => {
             </svg>
           )}
         </button>
-        <BackgroundMusic />
+        <BackgroundMusic quiet={quiet} />
       </div>
     </nav>
   );

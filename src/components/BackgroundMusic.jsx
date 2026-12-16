@@ -30,7 +30,8 @@ const savedVolume = () => {
   return Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
 };
 
-const BackgroundMusic = () => {
+/** quiet: a page with its own sound (the reels) is on screen; the music and its controls step aside there. */
+const BackgroundMusic = ({ quiet = false }) => {
   const audioRef = useRef(null);
   // An iPhone ignores <audio>.volume, so the volume goes through Web Audio where it can.
   const gainRef = useRef(null);
@@ -70,7 +71,7 @@ const BackgroundMusic = () => {
 
   // The first tap or key anywhere (but on these controls) starts it.
   useEffect(() => {
-    if (!on || started) return undefined;
+    if (!on || started || quiet) return undefined;
     const start = (event) => {
       if (event.target instanceof Element && event.target.closest('.music-controls')) return;
       play().catch(() => {});
@@ -78,9 +79,9 @@ const BackgroundMusic = () => {
     const events = ['pointerup', 'touchend', 'keydown'];
     events.forEach((type) => window.addEventListener(type, start, true));
     return () => events.forEach((type) => window.removeEventListener(type, start, true));
-  }, [on, started, play]);
+  }, [on, started, quiet, play]);
 
-  const shouldPlay = on && started && !hushed && !hidden;
+  const shouldPlay = on && started && !hushed && !hidden && !quiet;
   useEffect(() => {
     if (shouldPlay) play().catch(() => {});
     else audioRef.current.pause();
@@ -153,7 +154,7 @@ const BackgroundMusic = () => {
   const playing = on && started && !hushed;
 
   return (
-    <div className={`music-controls ${playing ? 'playing' : ''}`}>
+    <div className={`music-controls ${playing ? 'playing' : ''}`} style={quiet ? { display: 'none' } : undefined}>
       <audio ref={audioRef} src={SRC} loop preload="none" />
       <button
         type="button"

@@ -54,13 +54,22 @@ const REELS = [
   },
 ];
 
+// The player's buttons stay hidden while a reel plays by itself: an iPhone would
+// otherwise lay its dark controls over the first seconds of every reel. A tap
+// on the reel brings them (pause, seek, sound, full screen); they go again when
+// another reel takes over. Where nothing plays by itself, they are there from the start.
+const playsByItself = () =>
+  typeof IntersectionObserver !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 const BookReels = () => {
   const refs = useRef([]);
+  const [auto] = useState(playsByItself);
+  const [withButtons, setWithButtons] = useState(() => new Set()); // reels tapped for their buttons
+  const showButtons = (i) => setWithButtons((shown) => (shown.has(i) ? shown : new Set(shown).add(i)));
 
   useEffect(() => {
     const videos = refs.current.filter(Boolean);
-    if (!videos.length || typeof IntersectionObserver === 'undefined') return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!videos.length || !playsByItself()) return undefined;
 
     const seen = new Map(); // video → how much of it is on screen
     const mutedByVisitor = new Map(); // the visitor's own choice on a reel's mute button
@@ -95,6 +104,7 @@ const BookReels = () => {
       });
       if (best === active) return;
       active = best;
+      setWithButtons(new Set());
       videos.forEach((video) => (video === active ? start(video) : video.pause()));
     };
 
@@ -151,9 +161,12 @@ const BookReels = () => {
             muted
             loop
             playsInline
-            controls
+            controls={!auto || withButtons.has(i)}
             preload="none"
             aria-label={reel.label}
+            tabIndex={0}
+            onClick={() => showButtons(i)}
+            onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && showButtons(i)}
           />
           <figcaption>{reel.caption}</figcaption>
         </figure>

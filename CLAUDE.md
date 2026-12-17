@@ -28,6 +28,8 @@ React 18 SPA built with Vite. Deployed to GitHub Pages (CNAME file sets the doma
 
 **Blog (`/blog`, `BlogPage.jsx`):** shows `public/blog/posts.json`, which the organizer writes: a journal entry's "Show on jmerkusheva.com" switch commits the post (Ukrainian + EN/CZ translations, photos into `public/blog/photos/`) to `main` with a GitHub token stored on the phone (`src/organizer/lib/publish.js`). The `deploy.yml` workflow rebuilds the site on every push to `main`. Don't hand-edit or commit `posts.json` from a branch: it belongs to the organizer.
 
+**České Reálie page (`/ceske-realie`, `CeskeRealiePage.jsx`):** the book's two reels are served from `public/videos/` with a poster taken from a frame of each video (never a black box). The list and their players are in `reelPlayers.js`: the players live for the whole visit so the visitor's first tap anywhere on the site lets them play with sound on iPhone. The reel most on screen plays with sound, the other pauses; the player's buttons appear only after a tap. The site's background music (`BackgroundMusic.jsx`) keeps quiet on this page (`QUIET_PAGES` in `SiteNav.jsx`). To replace a reel, re-encode it (H.264 CRF ~27, AAC 96k, faststart), take a new poster frame, and bump the `?v=` on its URLs so phones don't show the cached cut.
+
 **Content is hardcoded in components** — no CMS or database. To update bio text, books, or Q&A answers, edit the relevant component directly. Book data is in `BooksSection.jsx`, Q&A data in `src/components/QAChat/qaData.js`.
 
 **Styling:** One CSS file per component in `src/styles/`. No CSS modules or utility frameworks — plain vanilla CSS. Mobile breakpoints at `600px` and `768px`. Global styles in `global.css`, fonts in `fonts.css`.

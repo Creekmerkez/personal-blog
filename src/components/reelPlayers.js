@@ -10,10 +10,10 @@
 
 export const REELS = [
   {
-    src: '/videos/ceske-realie-promo.mp4',
-    poster: '/images/ceske-realie-promo.jpg',
-    label: 'Reálie ČR: Vybarvi si svou Prahu, a one-minute animated promo',
-    caption: 'Vybarvi si svou Prahu',
+    src: '/videos/ceske-realie-promo.mp4?v=12', // ?v: a phone that cached the earlier cut fetches this one
+    poster: '/images/ceske-realie-promo.jpg?v=12',
+    label: 'Reálie ČR: Vybarvi si své Česko, a one-minute animated promo',
+    caption: 'Vybarvi si své Česko',
   },
   {
     src: '/videos/ceske-realie-reel.mp4',

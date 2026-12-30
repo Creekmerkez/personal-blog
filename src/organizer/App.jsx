@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { IoCheckboxOutline, IoPeopleOutline, IoLanguageOutline, IoSchoolOutline, IoJournalOutline, IoSettingsOutline } from 'react-icons/io5';
 import { useOrganizer } from './lib/context';
 import TodayScreen from './screens/TodayScreen';
@@ -8,6 +8,7 @@ import SonScreen from './screens/SonScreen';
 import ExamScreen from './screens/ExamScreen';
 import JournalScreen, { Locked } from './screens/JournalScreen';
 import { useJournal } from './lib/useJournal';
+import { fixUkraineInData } from './lib/ukraine';
 
 const TABS = [
   { id: 'today', label: 'Today', icon: IoCheckboxOutline },
@@ -22,6 +23,11 @@ export default function App() {
   const { data, update, storage, settings } = useOrganizer();
   const [tab, setTab] = useState('today');
   const journal = useJournal(storage);
+
+  // "v Ukrajině", not "na Ukrajině", in her topics and words (lib/ukraine.js), once each time the app opens.
+  useEffect(() => {
+    update((d) => fixUkraineInData(d));
+  }, [update]);
   // With the app lock on, the journal's lock covers the whole organizer: same password and Face ID,
   // and it locks again whenever the app leaves the screen. The screens stay mounted underneath, so
   // nothing in progress is lost, but they are not drawn or read out while locked.
